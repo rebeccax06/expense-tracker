@@ -31,3 +31,17 @@ test("malformed or non-Plaid errors do not leak arbitrary strings", () => {
     });
   }
 });
+
+test("invalid field diagnostics report field names without their submitted values", () => {
+  for (const [message, fields] of [
+    ["redirect_uri is not registered: https://private.example/accounts/connect", ["redirect_uri"]],
+    ["webhook must be a valid URL: sensitive-value", ["webhook"]],
+    ["invalid account_filters.depository.account_subtypes: sensitive-value", ["account_filters", "account_subtypes"]],
+    ["transactions.days_requested is invalid: sensitive-value", ["transactions.days_requested"]],
+  ]) {
+    const result = plaidDiagnostics({ body: { error_code: "INVALID_FIELD", error_message: message } });
+    assert.deepEqual(result.invalid_fields, fields);
+    assert.equal(JSON.stringify(result).includes("sensitive-value"), false);
+    assert.equal(JSON.stringify(result).includes("private.example"), false);
+  }
+});
