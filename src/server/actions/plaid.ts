@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireUser } from "@/lib/auth/user";
+import { plaidDiagnostics } from "@/lib/plaid/diagnostics";
 import {
   createPlaidLinkToken, disconnectPlaidItem, exchangePlaidToken,
   getPlaidItem, plaidErrorMessage, syncPlaidItem,
@@ -18,6 +19,7 @@ export async function startPlaidLink(itemId?: string) {
   try {
     return { ok: true as const, token: await createPlaidLinkToken(user.id, itemId) };
   } catch (error) {
+    console.error("[Plaid] Link token creation failed", plaidDiagnostics(error));
     return { ok: false as const, error: plaidErrorMessage(error) };
   }
 }
