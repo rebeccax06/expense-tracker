@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getTripReport } from "@/server/queries/reporting";
+import { transactionAmount } from "@/domain/transactions/amount";
 import { PageHeader } from "@/components/page-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -99,7 +100,7 @@ export default async function TripDetailPage({
                       <TableCell className="max-w-[280px] truncate">{t.merchant || t.raw_description}</TableCell>
                       <TableCell>{t.category_name ?? "—"}</TableCell>
                       <TableCell>{t.account_name}</TableCell>
-                      <TableCell className="text-right tabular-nums">{formatCurrency(t.effective_spending)}</TableCell>
+                      <TableCell className="text-right tabular-nums">{formatCurrency(transactionAmount(t))}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>

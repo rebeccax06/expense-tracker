@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@/lib/supabase/server";
 import type { TransactionRow } from "./transactions";
+import { fetchAllRows } from "./pagination";
 
 export interface NamedTotal {
   key: string;
@@ -22,14 +23,6 @@ export interface DashboardData {
   needsReviewCount: number;
 }
 
-const DASH_COLUMNS =
-  "id,transaction_date,posting_date,raw_description,merchant,raw_amount," +
-  "normalized_spending_amount,bank_category,bank_type,normalized_type," +
-  "include_in_spending,account_id,account_name,account_type,user_category_id," +
-  "trip_id,location,notes,type_override,include_override,category_name," +
-  "category_color,trip_name,resolved_type,resolved_include,effective_spending," +
-  "fingerprint,raw_import_id,batch_id,created_at,updated_at,user_id";
-
 function addTo(map: Map<string, NamedTotal>, key: string, label: string, amount: number, color?: string | null) {
   const cur = map.get(key);
   if (cur) cur.amount += amount;
@@ -38,12 +31,12 @@ function addTo(map: Map<string, NamedTotal>, key: string, label: string, amount:
 
 export async function getDashboardData(month: string): Promise<DashboardData> {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const rows = await fetchAllRows((from, to) => supabase
     .from("transactions_view")
-    .select(DASH_COLUMNS)
-    .order("transaction_date", { ascending: false });
-  if (error) throw error;
-  const rows = (data ?? []) as unknown as TransactionRow[];
+    .select("*")
+    .order("transaction_date", { ascending: false })
+    .order("id", { ascending: false })
+    .range(from, to));
 
   const monthPrefix = month.slice(0, 7);
   const byCategory = new Map<string, NamedTotal>();
@@ -113,13 +106,13 @@ export interface TripReport {
 
 export async function getTripReport(tripId: string): Promise<TripReport> {
   const supabase = await createClient();
-  const { data, error } = await supabase
+  const rows = await fetchAllRows((from, to) => supabase
     .from("transactions_view")
-    .select(DASH_COLUMNS)
+    .select("*")
     .eq("trip_id", tripId)
-    .order("transaction_date", { ascending: false });
-  if (error) throw error;
-  const rows = (data ?? []) as unknown as TransactionRow[];
+    .order("transaction_date", { ascending: false })
+    .order("id", { ascending: false })
+    .range(from, to));
 
   const byCategory = new Map<string, NamedTotal>();
   let total = 0;
@@ -159,22 +152,26 @@ export async function getBudgetReport(month: string): Promise<{
 }> {
   const supabase = await createClient();
   const monthStart = `${month.slice(0, 7)}-01`;
+  const nextMonth = new Date(`${monthStart}T00:00:00Z`);
+  nextMonth.setUTCMonth(nextMonth.getUTCMonth() + 1);
+  const monthEnd = nextMonth.toISOString().slice(0, 10);
 
   const [
     { data: budgets, error: bErr },
-    { data: txns, error: tErr },
+    txns,
     { data: cats, error: cErr },
   ] = await Promise.all([
     supabase.from("budgets").select("id,category_id,amount").eq("month", monthStart),
-    supabase
+    fetchAllRows((from, to) => supabase
       .from("transactions_view")
       .select("user_category_id,category_name,effective_spending,transaction_date,resolved_type")
       .gte("transaction_date", monthStart)
-      .lte("transaction_date", `${month.slice(0, 7)}-31`),
+      .lt("transaction_date", monthEnd)
+      .order("id")
+      .range(from, to)),
     supabase.from("categories").select("id,name"),
   ]);
   if (bErr) throw bErr;
-  if (tErr) throw tErr;
   if (cErr) throw cErr;
 
   const categoryNames = new Map((cats ?? []).map((c) => [c.id, c.name]));

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AlertTriangle, Tags, TrendingUp, Wallet } from "lucide-react";
 import { getDashboardData } from "@/server/queries/reporting";
+import { transactionAmount } from "@/domain/transactions/amount";
 import { currentMonthStart, formatCurrency, formatDate, monthLabel } from "@/lib/format";
 import { PageHeader } from "@/components/page-header";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -135,7 +136,7 @@ export default async function DashboardPage({
                     <TableCell className="hidden sm:table-cell">
                       {t.category_name ? <Badge variant="secondary">{t.category_name}</Badge> : "—"}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums">{formatCurrency(t.effective_spending)}</TableCell>
+                    <TableCell className="text-right tabular-nums">{formatCurrency(transactionAmount(t))}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>

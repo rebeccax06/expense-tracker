@@ -31,6 +31,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { formatCurrency, formatDate } from "@/lib/format";
+import { transactionAmount } from "@/domain/transactions/amount";
 import { cn } from "@/lib/utils";
 
 const TXN_TYPES: NormalizedTxnType[] = ["expense", "refund", "transfer", "income", "adjustment"];
@@ -334,10 +335,10 @@ export function TransactionsClient({
                     <TableCell
                       className={cn(
                         "text-right tabular-nums font-medium",
-                        r.effective_spending < 0 && "text-green-600 dark:text-green-400",
+                        transactionAmount(r) < 0 && "text-green-600 dark:text-green-400",
                       )}
                     >
-                      {formatCurrency(r.effective_spending)}
+                      {formatCurrency(transactionAmount(r))}
                     </TableCell>
                     <TableCell className="hidden xl:table-cell text-center">
                       <Switch
