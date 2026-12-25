@@ -183,7 +183,7 @@ export function ImportsClient({
     <div className="space-y-6">
       <PageHeader
         title="Imports"
-        description="Upload a CSV or XLSX export. Review the normalized preview before committing."
+        description="Upload a CSV or XLSX file to review and import transactions."
       />
 
       {accounts.length === 0 ? (

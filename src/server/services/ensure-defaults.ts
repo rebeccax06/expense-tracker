@@ -18,21 +18,29 @@ export async function ensureDefaultFormats(userId: string): Promise<void> {
   if ((count ?? 0) > 0) return;
 
   for (const fmt of DEFAULT_FORMATS) {
+    // Upsert with ignoreDuplicates so concurrent first-load requests can't
+    // create duplicate formats (relies on the import_formats(user_id, name)
+    // unique index). On conflict the row isn't returned, so `inserted` is null
+    // and we skip re-inserting the mappings.
     const { data: inserted, error } = await supabase
       .from("import_formats")
-      .insert({
-        user_id: userId,
-        name: fmt.name,
-        institution: fmt.institution,
-        strategy: fmt.strategy,
-        header_signature: fmt.header_signature,
-        sign_convention: fmt.sign_convention,
-        config: fmt.config,
-      })
+      .upsert(
+        {
+          user_id: userId,
+          name: fmt.name,
+          institution: fmt.institution,
+          strategy: fmt.strategy,
+          header_signature: fmt.header_signature,
+          sign_convention: fmt.sign_convention,
+          config: fmt.config,
+        },
+        { onConflict: "user_id,name", ignoreDuplicates: true },
+      )
       .select("id")
-      .single();
+      .maybeSingle();
 
     if (error) throw error;
+    if (!inserted) continue;
 
     if (fmt.mappings.length > 0) {
       const { error: mapError } = await supabase.from("import_format_mappings").insert(

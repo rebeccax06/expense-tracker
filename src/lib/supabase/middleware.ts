@@ -17,6 +17,11 @@ const PUBLIC_ROUTES = [
  *  - authenticated users are redirected away from auth pages to /dashboard
  */
 export async function updateSession(request: NextRequest) {
+  // Plaid authenticates this endpoint with a verified signed webhook, rather
+  // than a browser session. Do not redirect it to the login page.
+  if (request.nextUrl.pathname === "/api/plaid/webhook") {
+    return NextResponse.next({ request });
+  }
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient<Database>(

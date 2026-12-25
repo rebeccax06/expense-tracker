@@ -24,6 +24,7 @@ import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/s
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -135,11 +136,13 @@ export function AppShell({
                 {email}
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuLabel className="truncate">{email}</DropdownMenuLabel>
+                <DropdownMenuGroup>
+                  <DropdownMenuLabel className="truncate">{email}</DropdownMenuLabel>
+                  <DropdownMenuItem render={<Link href="/settings" />}>
+                    <Settings className="size-4" /> Settings
+                  </DropdownMenuItem>
+                </DropdownMenuGroup>
                 <DropdownMenuSeparator />
-                <DropdownMenuItem render={<Link href="/settings" />}>
-                  <Settings className="size-4" /> Settings
-                </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => startTransition(() => signOut())}
                 >

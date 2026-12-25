@@ -3,7 +3,8 @@
 import { Suspense, useActionState, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { sendMagicLink, signIn, type ActionState } from "../actions";
+import { signIn, type ActionState } from "../actions";
+import { GoogleSignIn } from "../google-sign-in";
 import {
   Card,
   CardContent,
@@ -44,74 +45,47 @@ function LoginForm() {
         <CardDescription>Log in to your expense tracker.</CardDescription>
       </CardHeader>
       <CardContent>
-        {mode === "password" ? (
-          <form action={formAction} className="space-y-4">
-            <input type="hidden" name="redirectTo" value={redirectTo} />
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" name="email" type="email" autoComplete="email" required />
-            </div>
-            <div className="space-y-2">
-              <div className="flex items-center justify-between">
-                <Label htmlFor="password">Password</Label>
-                <Link
-                  href="/forgot-password"
-                  className="text-xs text-muted-foreground hover:underline"
-                >
-                  Forgot password?
-                </Link>
-              </div>
-              <Input
-                id="password"
-                name="password"
-                type="password"
-                autoComplete="current-password"
-                required
-              />
-            </div>
-            {state.error && (
-              <Alert variant="destructive">
-                <AlertDescription>{state.error}</AlertDescription>
-              </Alert>
-            )}
-            <Button type="submit" className="w-full" disabled={pending}>
-              {pending ? "Logging in…" : "Log in"}
-            </Button>
-          </form>
-        ) : (
-          <form action={magicAction} className="space-y-4">
-            <input type="hidden" name="redirectTo" value={redirectTo} />
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input id="email" name="email" type="email" autoComplete="email" required />
-            </div>
-            {magicState.error && (
-              <Alert variant="destructive">
-                <AlertDescription>{magicState.error}</AlertDescription>
-              </Alert>
-            )}
-            {magicState.message && (
-              <Alert>
-                <AlertDescription>{magicState.message}</AlertDescription>
-              </Alert>
-            )}
-            <Button type="submit" className="w-full" disabled={magicPending}>
-              {magicPending ? "Sending…" : "Email me a login link"}
-            </Button>
-          </form>
+        {params.get("error") === "auth_callback_failed" && (
+          <Alert variant="destructive" className="mb-4">
+            <AlertDescription>
+              We couldn&apos;t finish signing you in. Please try again.
+            </AlertDescription>
+          </Alert>
         )}
-        <Button
-          type="button"
-          variant="ghost"
-          className="mt-2 w-full"
-          onClick={() =>
-            setMode(mode === "password" ? "magic-link" : "password")
-          }
-        >
-          {mode === "password"
-            ? "Log in with a magic link instead"
-            : "Log in with a password instead"}
-        </Button>
+        <GoogleSignIn redirectTo={redirectTo} />
+        <form action={formAction} className="space-y-4">
+          <input type="hidden" name="redirectTo" value={redirectTo} />
+          <div className="space-y-2">
+            <Label htmlFor="email">Email</Label>
+            <Input id="email" name="email" type="email" autoComplete="email" required />
+          </div>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="password">Password</Label>
+              <Link
+                href="/forgot-password"
+                className="text-xs text-muted-foreground hover:underline"
+              >
+                Forgot password?
+              </Link>
+            </div>
+            <Input
+              id="password"
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+            />
+          </div>
+          {state.error && (
+            <Alert variant="destructive">
+              <AlertDescription>{state.error}</AlertDescription>
+            </Alert>
+          )}
+          <Button type="submit" className="w-full" disabled={pending}>
+            {pending ? "Logging in…" : "Log in"}
+          </Button>
+        </form>
         <p className="mt-4 text-center text-sm text-muted-foreground">
           No account?{" "}
           <Link href="/signup" className="text-foreground hover:underline">

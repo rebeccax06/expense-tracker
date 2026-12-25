@@ -4,6 +4,10 @@ A personal finance and expense-tracking web app that normalizes multiple bank/
 credit-card CSV & XLSX exports into one master transaction table, with manual
 categorization, trips, budgets, and spending dashboards.
 
+Bank/card connections through Plaid are available as an optional integration.
+See [Plaid setup and incremental rollout](docs/plaid-setup.md) for credentials,
+the database migration, Sandbox testing, and upcoming investment features.
+
 Built with Next.js (App Router) + TypeScript + Supabase (Auth, Postgres, RLS,
 Storage) + Tailwind + shadcn/ui (Radix) + TanStack + Recharts.
 
@@ -100,6 +104,14 @@ in. Add accounts on the Accounts page, then import files on the Imports page.
   signups log in immediately.
 - **Redirect URLs:** add `http://localhost:3000/**` (and your production URL)
   under Authentication → URL Configuration.
+- **Google sign-in:** enable Google under Authentication → Providers and enter
+  the Google OAuth client ID and secret there. No Google environment variables
+  are needed in this app. In Google Console, authorize the Supabase callback
+  URL shown in the provider settings (`https://YOUR_PROJECT_REF.supabase.co/auth/v1/callback`).
+  Allow `http://localhost:3000/auth/callback` and your production
+  `/auth/callback` URL in Supabase's Redirect URLs (including `?next=...`, or use
+  the `/**` pattern above locally). The login and signup pages both offer
+  Continue with Google and use the existing Supabase URL and public key.
 - **Storage:** the `imports` bucket (private, 10 MB limit, csv/xlsx only) is
   created by the migrations. Uploaded files are retained under a per-user prefix
   with RLS.

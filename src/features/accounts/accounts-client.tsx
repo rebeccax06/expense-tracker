@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Plus, Wallet, Pencil } from "lucide-react";
 import type { Account, ImportFormat } from "@/server/queries/lookups";
+import type { PlaidConnectionsData } from "@/server/queries/plaid";
+import { BankConnections } from "./bank-connections";
 import { createAccount, updateAccount, setAccountActive } from "@/server/actions/accounts";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/empty-state";
@@ -142,9 +144,13 @@ function AccountForm({
 export function AccountsClient({
   accounts,
   formats,
+  plaid,
+  userId,
 }: {
   accounts: Account[];
   formats: ImportFormat[];
+  plaid: PlaidConnectionsData;
+  userId: string;
 }) {
   const [addOpen, setAddOpen] = useState(false);
   const [editing, setEditing] = useState<Account | null>(null);
@@ -154,7 +160,7 @@ export function AccountsClient({
     <div>
       <PageHeader
         title="Accounts"
-        description="Your financial accounts. Multiple accounts can share one import format."
+        description="Connect your banks or add accounts for file imports."
         action={
           <Dialog open={addOpen} onOpenChange={setAddOpen}>
             <DialogTrigger render={<Button />}>
@@ -167,6 +173,8 @@ export function AccountsClient({
           </Dialog>
         }
       />
+
+      <BankConnections data={plaid} accounts={accounts} userId={userId} />
 
       {accounts.length === 0 ? (
         <EmptyState
@@ -194,7 +202,7 @@ export function AccountsClient({
                 <div className="flex flex-wrap items-center gap-2">
                   <Badge variant="secondary">{ACCOUNT_TYPE_LABELS[a.account_type]}</Badge>
                   <Badge variant="outline">
-                    {formats.find((f) => f.id === a.import_format_id)?.name ?? "No format"}
+                    {plaid.connections.some((c) => c.accounts.some((mapping) => mapping.account_id === a.id)) ? "Plaid" : formats.find((f) => f.id === a.import_format_id)?.name ?? "No format"}
                   </Badge>
                   {!a.is_active && <Badge variant="destructive">Archived</Badge>}
                 </div>

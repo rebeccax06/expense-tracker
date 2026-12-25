@@ -6,7 +6,43 @@ import { Select as SelectPrimitive } from "@base-ui/react/select"
 import { cn } from "@/lib/utils"
 import { ChevronDownIcon, CheckIcon, ChevronUpIcon } from "lucide-react"
 
-const Select = SelectPrimitive.Root
+/**
+ * Walks the child tree and maps each <SelectItem>'s value to its label so that
+ * Base UI's <Select.Value> renders the label instead of the raw value (e.g. a
+ * UUID or an enum slug).
+ */
+function collectSelectItems(
+  children: React.ReactNode,
+  map: Record<string, React.ReactNode>,
+): void {
+  React.Children.forEach(children, (child) => {
+    if (!React.isValidElement(child)) return
+    if (child.type === SelectItem) {
+      const itemProps = child.props as { value?: unknown; children?: React.ReactNode }
+      if (typeof itemProps.value === "string") {
+        map[itemProps.value] = itemProps.children
+      }
+      return
+    }
+    const nodeProps = child.props as { children?: React.ReactNode }
+    if (nodeProps?.children != null) collectSelectItems(nodeProps.children, map)
+  })
+}
+
+function Select({ children, items, ...props }: SelectPrimitive.Root.Props<string>) {
+  const derivedItems = React.useMemo(() => {
+    if (items) return items
+    const map: Record<string, React.ReactNode> = {}
+    collectSelectItems(children, map)
+    return Object.keys(map).length > 0 ? map : undefined
+  }, [items, children])
+
+  return (
+    <SelectPrimitive.Root items={derivedItems} {...props}>
+      {children}
+    </SelectPrimitive.Root>
+  )
+}
 
 function SelectGroup({ className, ...props }: SelectPrimitive.Group.Props) {
   return (

@@ -76,7 +76,18 @@ export async function countUncategorized(): Promise<number> {
 /** All committed fingerprints for the user (used for import duplicate checks). */
 export async function fetchExistingFingerprints(): Promise<Set<string>> {
   const supabase = await createClient();
-  const { data, error } = await supabase.from("transactions").select("fingerprint");
-  if (error) throw error;
-  return new Set((data ?? []).map((r) => r.fingerprint));
+  // PostgREST caps a single response at 1000 rows, so page through all of them;
+  // otherwise re-imports beyond the first 1000 transactions aren't deduped.
+  const PAGE = 1000;
+  const fingerprints = new Set<string>();
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await supabase
+      .from("transactions")
+      .select("fingerprint")
+      .range(from, from + PAGE - 1);
+    if (error) throw error;
+    for (const r of data ?? []) fingerprints.add(r.fingerprint);
+    if (!data || data.length < PAGE) break;
+  }
+  return fingerprints;
 }

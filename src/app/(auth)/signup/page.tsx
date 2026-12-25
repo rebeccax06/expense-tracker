@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import Link from "next/link";
 import { signUp, type ActionState } from "../actions";
+import { GoogleSignIn } from "../google-sign-in";
 import {
   Card,
   CardContent,
@@ -28,6 +29,7 @@ export default function SignupPage() {
         <CardDescription>Start tracking your spending.</CardDescription>
       </CardHeader>
       <CardContent>
+        <GoogleSignIn />
         <form action={formAction} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="email">Email</Label>

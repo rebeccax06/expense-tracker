@@ -31,9 +31,50 @@ export type ThemePref = "system" | "light" | "dark";
 type Timestamps = { created_at: string };
 type WithUpdated = { updated_at: string };
 
+export type PlaidItem = {
+  id: string;
+  user_id: string;
+  plaid_item_id: string;
+  environment: "sandbox" | "production";
+  institution_id: string | null;
+  institution_name: string;
+  status: "connected" | "needs_attention" | "disconnected";
+  cursor: string | null;
+  last_synced_at: string | null;
+  error_code: string | null;
+  created_at: string;
+}
+
+export type PlaidAccount = {
+  id: string;
+  user_id: string;
+  item_id: string;
+  plaid_account_id: string;
+  account_id: string;
+  current_balance: number | null;
+  available_balance: number | null;
+  balance_currency: string | null;
+  balance_updated_at: string;
+}
+
+type ServerTable<Row> = { Row: Row; Insert: Row; Update: Partial<Row>; Relationships: [] };
+
 export interface Database {
   public: {
     Tables: {
+      plaid_items: ServerTable<PlaidItem>;
+      plaid_accounts: ServerTable<PlaidAccount>;
+      plaid_credentials: ServerTable<{ item_id: string; encrypted_access_token: string }>;
+      plaid_transactions: ServerTable<{
+        item_id: string;
+        user_id: string;
+        plaid_transaction_id: string;
+        fingerprint: string;
+        raw: unknown;
+        excluded_reason: "pending" | "non_usd" | null;
+        is_removed: boolean;
+        updated_at: string;
+      }>;
       profiles: {
         Row: {
           id: string;
@@ -240,6 +281,7 @@ export interface Database {
           notes: string | null;
           include_override: boolean | null;
           type_override: NormalizedTxnType | null;
+          amount_override: number | null;
         } & Timestamps &
           WithUpdated;
         Insert: {
@@ -252,6 +294,7 @@ export interface Database {
           notes?: string | null;
           include_override?: boolean | null;
           type_override?: NormalizedTxnType | null;
+          amount_override?: number | null;
         };
         Update: Partial<
           Database["public"]["Tables"]["transaction_overrides"]["Insert"]
@@ -360,6 +403,22 @@ export interface Database {
       };
     };
     Functions: {
+      register_plaid_item: {
+        Args: {
+          p_id: string; p_user_id: string; p_plaid_item_id: string;
+          p_environment: string; p_institution_id: string | null;
+          p_institution_name: string; p_encrypted_token: string;
+        };
+        Returns: undefined;
+      };
+      apply_plaid_sync: {
+        Args: {
+          p_item_id: string; p_expected_cursor: string | null; p_next_cursor: string;
+          p_accounts: unknown; p_upserts: unknown; p_removed: unknown;
+        };
+        Returns: undefined;
+      };
+      disconnect_plaid_item: { Args: { p_item_id: string }; Returns: undefined };
       commit_import: {
         Args: {
           p_account_id: string;
